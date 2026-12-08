@@ -11,12 +11,16 @@ import {
 import VendorOrders from '../components/VendorOrders.jsx'
 import MenuManager from '../components/MenuManager.jsx'
 
+// WEEK 7 B6: Daily Special management component.
+import SpecialManager from '../components/SpecialManager.jsx'
+
 import {
   Loading,
   ErrorMessage,
 } from '../components/Status.jsx'
 
 // WEEK 7 B3: Vendor dashboard.
+// WEEK 7 B6: Daily Special with Countdown.
 export default function DashboardPage() {
 
   // Get the currently signed-in user.
@@ -166,6 +170,9 @@ export default function DashboardPage() {
         )}
 
       </div>
+
+      {/* WEEK 7 B6: Manage today's special and countdown. */}
+      <SpecialManager vendorId={vendor.id} />
 
       {/* Dashboard management panels. */}
       <div className="dashboard-grid">

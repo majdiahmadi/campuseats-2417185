@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -12,6 +13,7 @@ import {
   deleteDoc,
   writeBatch,
   serverTimestamp,
+  Timestamp,
 } from 'firebase/firestore'
 
 import { db } from '../firebase.js'
@@ -148,6 +150,11 @@ export async function addMenuItem(vendorId, item) {
     ...item,
     photoUrl: item.photoUrl || null,
     available: true,
+
+    // WEEK 7 B6:
+    // New items are not Daily Specials by default.
+    special: false,
+    specialEndsAt: null,
   })
 }
 
@@ -165,6 +172,128 @@ export function deleteMenuItem(vendorId, itemId) {
     doc(db, 'vendors', vendorId, 'menu', itemId)
   )
 }
+
+
+// =========================================
+// WEEK 7 B6: DAILY SPECIAL WITH COUNTDOWN
+// =========================================
+
+// Allow the vendor to select today's special
+// and configure its countdown deadline.
+export async function setDailySpecial(
+  vendorId,
+  itemId,
+  endsAt
+) {
+
+  // Validate the selected food item.
+  if (!vendorId || !itemId) {
+    throw new Error('Please select a menu item.')
+  }
+
+  // Convert the supplied deadline into a JavaScript Date.
+  const endDate = new Date(endsAt)
+
+  // Reject an invalid deadline.
+  if (!endsAt || Number.isNaN(endDate.getTime())) {
+    throw new Error('Please enter a valid end date and time.')
+  }
+
+  // The special must end in the future.
+  if (endDate.getTime() <= Date.now()) {
+    throw new Error('The end time must be in the future.')
+  }
+
+  // Convert the JavaScript Date into a Firestore Timestamp.
+  const deadline = Timestamp.fromDate(endDate)
+
+  // Retrieve the current menu from Firestore.
+  const menuRef = collection(
+    db,
+    'vendors',
+    vendorId,
+    'menu'
+  )
+
+  const snapshot = await getDocs(menuRef)
+
+  // Find the selected menu item.
+  const selectedItem = snapshot.docs.find(
+    (item) => item.id === itemId
+  )
+
+  // Ensure that the selected item exists.
+  if (!selectedItem) {
+    throw new Error('The selected menu item does not exist.')
+  }
+
+  // A sold-out item cannot become today's special.
+  if (!selectedItem.data().available) {
+    throw new Error('Please select an available menu item.')
+  }
+
+  // Use a batch so that clearing the previous special
+  // and assigning the new special happen together.
+  const batch = writeBatch(db)
+
+  for (const item of snapshot.docs) {
+
+    if (item.id === itemId) {
+
+      // Assign the new Daily Special.
+      batch.update(item.ref, {
+        special: true,
+        specialEndsAt: deadline,
+      })
+
+    } else if (item.data().special === true) {
+
+      // Remove the previous Daily Special.
+      batch.update(item.ref, {
+        special: false,
+        specialEndsAt: null,
+      })
+
+    }
+  }
+
+  // Apply all changes together.
+  await batch.commit()
+}
+
+
+// Remove the current Daily Special from the restaurant.
+export async function clearDailySpecial(vendorId) {
+
+  // Find menu items marked as special.
+  const q = query(
+    collection(db, 'vendors', vendorId, 'menu'),
+    where('special', '==', true)
+  )
+
+  const snapshot = await getDocs(q)
+
+  // Nothing needs to be changed if there is no special.
+  if (snapshot.empty) return
+
+  const batch = writeBatch(db)
+
+  for (const item of snapshot.docs) {
+
+    // Remove the special status and countdown deadline.
+    batch.update(item.ref, {
+      special: false,
+      specialEndsAt: null,
+    })
+  }
+
+  await batch.commit()
+}
+
+
+// =========================================
+// WEEK 6 AND 7: DEMO DATA SEEDING
+// =========================================
 
 // Copy vendors.json into Cloud Firestore.
 // Preserve existing shop ownership and Daily Special timestamps.
@@ -210,17 +339,22 @@ export async function seedDemoData(vendors) {
       // Read the existing document from Firestore.
       const existing = await getDoc(itemRef)
 
-      // Preserve the existing countdown deadline if present.
-      const specialEndsAt = existing.exists()
-        ? existing.data().specialEndsAt
-        : undefined
-
       // Copy the menu item data from vendors.json.
       const itemData = { ...item }
 
-      // Keep the existing Firestore Timestamp.
-      if (specialEndsAt) {
-        itemData.specialEndsAt = specialEndsAt
+      // Preserve the vendor's existing Daily Special settings,
+      // including a deliberately cleared special.
+      if (existing.exists()) {
+
+        const existingData = existing.data()
+
+        if (existingData.special !== undefined) {
+          itemData.special = existingData.special
+        }
+
+        if (existingData.specialEndsAt !== undefined) {
+          itemData.specialEndsAt = existingData.specialEndsAt
+        }
       }
 
       // Add the menu item to the batch.

@@ -562,3 +562,169 @@ a.card:hover { border-color: var(--green-light); }
     width: 100%;
   }
 }
+
+
+/* =========================================
+   WEEK 7 B6: DAILY SPECIAL MANAGER
+   ========================================= */
+
+.special-manager {
+  padding: 1.25rem;
+  min-width: 0;
+}
+
+.special-manager h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+/* Current Daily Special card */
+
+.current-special {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-left: 4px solid #16a34a;
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0;
+  color: #14532d;
+}
+
+.current-special h4 {
+  margin: 0 0 0.75rem;
+}
+
+.current-special p {
+  margin: 0.4rem 0;
+}
+
+.current-special .cart-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.current-special .price {
+  font-weight: 700;
+  color: #15803d;
+}
+
+.current-special .muted {
+  color: #166534;
+}
+
+/* Daily Special form */
+
+.special-manager .form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.special-manager .form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.special-manager .form select,
+.special-manager .form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.special-manager .form select:focus,
+.special-manager .form input:focus {
+  outline: 2px solid #16a34a;
+  outline-offset: 1px;
+}
+
+/* Edit and clear buttons */
+
+.special-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.special-actions .special-clear {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.special-actions .special-clear:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+/* Successful operation message */
+
+.special-success {
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Error message */
+
+.special-manager .field-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+}
+
+/* Divider */
+
+.special-manager hr {
+  border: 0;
+  border-top: 1px solid #d1d5db;
+  margin: 1.25rem 0;
+}
+
+/* Disabled controls */
+
+.special-manager button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Responsive layout */
+
+@media (min-width: 769px) {
+  .special-manager .form {
+    max-width: 650px;
+  }
+}
+
+@media (max-width: 480px) {
+  .special-manager {
+    padding: 1rem;
+  }
+
+  .special-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .special-actions button {
+    width: 100%;
+  }
+
+  .special-manager .form button {
+    width: 100%;
+  }
+}
