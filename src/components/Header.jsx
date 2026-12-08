@@ -3,82 +3,78 @@ import { NavLink, useNavigate } from 'react-router'
 import { useCart } from '../hooks/useCart.js'
 import { useAuth } from '../hooks/useAuth.js'
 
-// Header displays the CampusEats title, navigation links,
-// shopping cart count, and Firebase authentication status.
+// Header displays navigation links, shopping cart count,
+// authentication status and the current user's role.
 function Header() {
 
-  // Get the total cart quantity from the shared CartProvider.
-  // The badge updates automatically whenever the cart changes.
+  // Get the total cart quantity.
   const { count } = useCart()
 
-  // Get the currently signed-in user and logout function
-  // from the AuthProvider using our custom useAuth hook.
-  const { user, logout } = useAuth()
+  // Week 7: Retrieve the Firestore profile and role.
+  const { user, profile, role, loading, logout } = useAuth()
 
-  // useNavigate allows us to change pages using JavaScript.
-  // We use it to return to the Home page after logout.
   const navigate = useNavigate()
 
-  // Handle logout when the user clicks the Log out button.
+  // Handle Firebase logout.
   async function handleLogout() {
     try {
-
-      // Ask Firebase Authentication to sign out the current user.
       await logout()
-
-      // After successful logout, return to the Home page.
       navigate('/')
-
     } catch (error) {
-
-      // Display an error if Firebase cannot complete the logout.
       console.error('Logout failed:', error)
-
       alert('Could not log out. Please try again.')
     }
   }
 
-  // Highlight the navigation link for the currently active page.
-  // Active links appear bold and underlined.
+  // Highlight the active navigation link.
   function navLinkStyle({ isActive }) {
     return {
       fontWeight: isActive ? 700 : 400,
-      textDecoration: isActive ? 'underline' : 'none'
+      textDecoration: isActive ? 'underline' : 'none',
     }
   }
 
   return (
     <header className="header">
 
-      {/* Display the application name. */}
       <h1 className="logo">
         CampusEats
       </h1>
 
-      {/* Display navigation links for the main application pages. */}
       <nav className="nav" aria-label="Main navigation">
 
-        {/* Navigate to the restaurant list.
-            The end prop prevents this link from being active
-            on every page that starts with "/". */}
-        <NavLink
-          to="/"
-          end
-          style={navLinkStyle}
-        >
+        {/* Public vendor list. */}
+        <NavLink to="/" end style={navLinkStyle}>
           Vendors
         </NavLink>
 
-        {/* Navigate to the customer's order history. */}
-        <NavLink
-          to="/orders"
-          style={navLinkStyle}
-        >
+        {/* Week 7: Vendor-only dashboard link. */}
+        {role === 'vendor' && (
+          <NavLink to="/dashboard" style={navLinkStyle}>
+            Dashboard
+          </NavLink>
+        )}
+
+        {/* Week 7: Admin-only navigation link. */}
+        {role === 'admin' && (
+          <NavLink to="/admin" style={navLinkStyle}>
+            Admin
+          </NavLink>
+        )}
+
+        {/* Week 7: Student vendor application link. */}
+        {role === 'student' && (
+          <NavLink to="/become-vendor" style={navLinkStyle}>
+            Sell food
+          </NavLink>
+        )}
+
+        {/* Customer order history. */}
+        <NavLink to="/orders" style={navLinkStyle}>
           My Orders
         </NavLink>
 
-        {/* Navigate to the shopping cart.
-            Display the current total quantity in the badge. */}
+        {/* Shopping cart and item count. */}
         <NavLink
           to="/cart"
           className="cart"
@@ -87,21 +83,23 @@ function Header() {
           Cart <span className="badge">{count}</span>
         </NavLink>
 
-        {/* Show different navigation options depending
-            on whether the user is logged in. */}
-        {user ? (
+        {/* Authentication and profile loading state. */}
+        {loading ? (
 
-          // If the user is logged in, show their name
-          // and provide a button to log out.
+          <span className="user-name">
+            Loading...
+          </span>
+
+        ) : user ? (
+
           <>
 
-            {/* Display the name saved in Firebase Authentication.
-                If no display name exists, show the user's email. */}
+            {/* Display the user's name and Firestore role. */}
             <span className="user-name">
-              Hi, {user.displayName || user.email}
+              Hi, {profile?.name || user.displayName || user.email}
+              {role && ` (${role})`}
             </span>
 
-            {/* Log out of Firebase when clicked. */}
             <button
               type="button"
               className="link"
@@ -114,12 +112,7 @@ function Header() {
 
         ) : (
 
-          // If the user is not logged in,
-          // show a link to the Login page.
-          <NavLink
-            to="/login"
-            style={navLinkStyle}
-          >
+          <NavLink to="/login" style={navLinkStyle}>
             Log in
           </NavLink>
 

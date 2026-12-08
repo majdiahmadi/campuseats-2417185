@@ -1,10 +1,11 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router'
 
-// Import the authentication provider for Firebase login and registration.
+// Import the authentication provider for Firebase login,
+// registration, user profiles and roles.
 import { AuthProvider } from './context/AuthProvider.jsx'
 
-// Import the provider that manages the shared cart and order history.
+// Import the provider that manages the shared shopping cart.
 import { CartProvider } from './context/CartProvider.jsx'
 
 // Import the shared layout containing Header, Outlet, and Footer.
@@ -13,7 +14,10 @@ import Layout from './components/Layout.jsx'
 // Import the component that protects pages from guests.
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 
-// Import all five pages from Week 4.
+// Week 7: Import the component that protects role-specific pages.
+import RoleRoute from './components/RoleRoute.jsx'
+
+// Import the five pages from Week 4.
 import HomePage from './pages/HomePage.jsx'
 import VendorPage from './pages/VendorPage.jsx'
 import CartPage from './pages/CartPage.jsx'
@@ -24,27 +28,35 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 
-// Import the Firestore seeding page for Week 6.
+// Import the Firestore seeding page from Week 6.
 import SeedPage from './pages/SeedPage.jsx'
+
+// Week 7: Import vendor application and admin approval pages.
+import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
 
 // Main CampusEats application component.
 //
-// Week 6 architecture:
+// Week 7 architecture:
 // 1. BrowserRouter manages navigation using URLs.
-// 2. AuthProvider manages Firebase authentication.
-// 3. CartProvider shares cart data across the application.
+// 2. AuthProvider manages authentication, profiles and roles.
+// 3. CartProvider shares shopping cart data across the application.
 // 4. Routes determines which page to display.
 // 5. Layout keeps Header and Footer visible.
-// 6. ProtectedRoute restricts Cart and Orders to signed-in users.
-// 7. SeedPage uploads demo vendors and menus into Firestore.
+// 6. ProtectedRoute restricts pages to signed-in users.
+// 7. RoleRoute restricts pages to specific user roles.
+// 8. SeedPage uploads approved demo vendors and menus.
+// 9. BecomeVendorPage allows students to apply as vendors.
+// 10. AdminPage allows admins to approve vendor applications.
 function App() {
   return (
     <BrowserRouter>
 
-      {/* Share Firebase authentication across the entire application. */}
+      {/* Share authentication, profiles and roles
+          across the entire application. */}
       <AuthProvider>
 
-        {/* Share cart and order data across the entire application. */}
+        {/* Share shopping cart data across the entire application. */}
         <CartProvider>
 
           {/* Choose which page to display based on the current URL. */}
@@ -53,7 +65,8 @@ function App() {
             {/* Layout provides the shared Header, Outlet, and Footer. */}
             <Route element={<Layout />}>
 
-              {/* PUBLIC PAGE: Everyone can view restaurants and daily specials. */}
+              {/* PUBLIC PAGE: Everyone can view approved restaurants
+                  and daily specials. */}
               <Route
                 index
                 element={<HomePage />}
@@ -77,15 +90,8 @@ function App() {
                 element={<RegisterPage />}
               />
 
-              {/* DEVELOPMENT ONLY: Upload vendor and menu data to Firestore. */}
-              {import.meta.env.DEV && (
-                <Route
-                  path="seed"
-                  element={<SeedPage />}
-                />
-              )}
-
-              {/* PROTECTED ROUTES: Only signed-in users can access these pages. */}
+              {/* PROTECTED ROUTES: Only signed-in users
+                  can access these pages. */}
               <Route element={<ProtectedRoute />}>
 
                 {/* PROTECTED PAGE: Shopping cart and checkout form. */}
@@ -100,7 +106,40 @@ function App() {
                   element={<OrdersPage />}
                 />
 
+                {/* WEEK 7: Apply to become a vendor. */}
+                <Route
+                  path="become-vendor"
+                  element={<BecomeVendorPage />}
+                />
+
               </Route>
+
+              {/* ADMIN-ONLY ROUTES: Only users with the admin
+                  role can access these pages. */}
+              <Route element={<RoleRoute roles={['admin']} />}>
+
+                {/* WEEK 7: Review and approve vendor applications. */}
+                <Route
+                  path="admin"
+                  element={<AdminPage />}
+                />
+
+              </Route>
+
+              {/* DEVELOPMENT ONLY: Upload demo data to Firestore.
+                  Week 7: Only admins can access the seed page. */}
+              {import.meta.env.DEV && (
+
+                <Route element={<RoleRoute roles={['admin']} />}>
+
+                  <Route
+                    path="seed"
+                    element={<SeedPage />}
+                  />
+
+                </Route>
+
+              )}
 
               {/* NOT FOUND PAGE: Handles URLs that do not match any route. */}
               <Route
@@ -109,6 +148,7 @@ function App() {
               />
 
             </Route>
+
           </Routes>
 
         </CartProvider>
