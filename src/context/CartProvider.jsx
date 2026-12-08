@@ -3,14 +3,13 @@ import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 
 // CartProvider manages the shared shopping cart.
-// Completed orders are now stored in Cloud Firestore.
+// Completed orders are stored in Cloud Firestore.
 export function CartProvider({ children }) {
 
   // Store cart items in localStorage so they survive page refreshes.
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
 
   // Calculate the total quantity of all items in the cart.
-  // Example: 2 burgers + 3 drinks = 5 items.
   const count = cart.reduce(
     (sum, line) => sum + line.qty,
     0
@@ -29,6 +28,18 @@ export function CartProvider({ children }) {
     // Do not add missing or unavailable menu items.
     if (!item || item.available === false) return
 
+    // Validate required vendor information before adding an item.
+    // Firestore requires vendorId and vendorName when placing orders.
+    if (!item.id || !item.vendorId || !item.vendorName) {
+      console.error('Invalid menu item: missing required information', item)
+
+      window.alert(
+        'This item is missing vendor information. Please reopen the vendor page and try again.'
+      )
+
+      return
+    }
+
     setCart((previousCart) => {
 
       // Check whether the item already exists in the cart.
@@ -37,10 +48,11 @@ export function CartProvider({ children }) {
       )
 
       // If the item exists, increase its quantity by one.
+      // Refresh the item data to avoid retaining outdated information.
       if (existingItem) {
         return previousCart.map((line) =>
           line.item.id === item.id
-            ? { ...line, qty: line.qty + 1 }
+            ? { ...line, item, qty: line.qty + 1 }
             : line
         )
       }
