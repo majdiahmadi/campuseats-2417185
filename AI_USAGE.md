@@ -303,3 +303,129 @@ I also checked the Firebase Console when my restaurant data did not appear and u
 This lab taught me that getting the code to compile is not enough. I also need to check the actual data in Firebase and test how the application behaves in the browser.
 
 ---
+
+## Week 7
+
+### Tool used
+
+- ChatGPT (OpenAI)
+
+### What I asked for
+
+I asked for step-by-step guidance to complete Lab 7, which focuses on user roles, vendor management, security rules, and Cloud Storage.
+
+I also asked for help with:
+
+- Creating user profiles in Firestore with student, vendor, and admin roles.
+- Updating AuthProvider to retrieve user profiles and roles.
+- Creating RoleRoute to protect role-specific pages.
+- Updating the Header to display navigation links based on user roles.
+- Creating the vendor application and admin approval pages.
+- Building a vendor dashboard for managing orders and menu items.
+- Updating the order system to include vendorOwnerUid.
+- Completing TODO 4, TODO 5, and TODO 6 in firestore.rules.
+- Testing security rules using the Firebase Rules Playground.
+- Allowing vendors to manage my Daily Special countdown from the dashboard.
+- Fixing Firebase Authentication and Firestore problems.
+- Preparing the required M2 screenshots.
+- Committing and pushing my changes to GitHub.
+
+### What I used or changed
+
+- Created users.js to manage Firestore user profiles.
+- Updated AuthProvider.jsx to retrieve the current user's profile and role.
+- Created RoleRoute.jsx to protect the admin and vendor dashboard pages.
+- Created useSubscription.js to reuse Firestore subscription logic.
+- Updated Header.jsx to display navigation links based on user roles.
+- Updated vendors.js to retrieve only approved restaurants.
+- Created BecomeVendorPage.jsx for vendor applications.
+- Created AdminPage.jsx to approve vendor applications.
+- Used writeBatch() to approve a restaurant and update its owner's role together.
+- Assigned Jackal's Corner to my vendor account.
+- Updated orders.js to save vendorOwnerUid in new orders.
+- Updated VendorPage.jsx and HomePage.jsx to include vendor ownership information in cart items.
+- Created VendorOrders.jsx to display incoming orders and update their statuses.
+- Created MenuManager.jsx to add, delete, and change the availability of menu items.
+- Created DashboardPage.jsx to combine vendor management functions.
+- Added an open and close control for the restaurant.
+- Updated App.jsx with role-protected routes.
+- Added responsive dashboard styles to index.css.
+- Used an optional photo URL instead of paid Firebase Cloud Storage.
+- Created firestore.rules and completed the required security rules.
+- Published the security rules in Firebase Console.
+- Tested allowed and denied requests using the Rules Playground.
+- Created SpecialManager.jsx to allow vendors to manage the Daily Special.
+- Added setDailySpecial() and clearDailySpecial() to vendors.js.
+- Used Firestore Timestamp to save the Daily Special deadline.
+- Used writeBatch() to assign a new special and remove the previous special together.
+- Added validation to prevent selecting unavailable items or past deadlines.
+- Captured the required screenshots and saved them in docs/m2/.
+- Used Git to commit the changes in separate stages.
+
+### One thing AI got wrong
+
+One issue was that the initial guidance assumed that re-seeding the restaurants would successfully add the approved and ownerUid fields to the existing Firestore documents.
+
+However, when I checked Firebase Console, these fields were still missing. This caused the Home page to display no available restaurants because the updated query only retrieved approved vendors.
+
+I fixed this by checking the actual Firestore documents and adding the required fields manually.
+
+Another issue occurred when the vendor dashboard displayed "No shop assigned" even though the account had the vendor role. I needed to check that the ownerUid in Jackal's Corner matched the vendor account's Firebase Authentication UID.
+
+I also encountered problems with the Rules Playground when testing order access. Some requests returned a null value error instead of a normal denied result. I needed to check the exact collection name, document ID, and Firebase UID before running the simulation again.
+
+These problems showed me that AI suggestions can be technically reasonable but still fail if they do not match the actual data stored in Firebase.
+
+### What I learned
+
+I learned how role-based authorization works in a React and Firebase application.
+
+Firebase Authentication identifies the signed-in user, while the role stored in Firestore helps determine what the user is allowed to do.
+
+I learned how to use RoleRoute to restrict access to pages such as the vendor dashboard and admin page.
+
+I also learned how an administrator can approve a vendor application and update the applicant's role using a Firestore batch operation.
+
+Another important lesson was understanding how vendorOwnerUid connects student orders to the correct vendor account. This allows vendors to receive orders belonging to their restaurant without retrieving every order in the database.
+
+I learned how to use onSnapshot() to update the student and vendor interfaces in real time. When a vendor changes an order status, the student's order tracker can update automatically.
+
+The most important lesson from Week 7 was understanding that hiding buttons or protecting routes in React does not provide complete database security.
+
+Firestore Security Rules are responsible for checking whether a request is authorized before allowing access to the database.
+
+I also learned how to use request.auth.uid, resource.data, request.resource.data, and affectedKeys() to control who can access documents and which fields they can modify.
+
+For my personal feature, I learned how to allow vendors to configure the Daily Special directly from the dashboard instead of manually editing Firestore.
+
+I also learned how to protect the specialEndsAt field using the existing menu ownership rule.
+
+### How I checked AI suggestions
+
+I compared the suggested implementation with my Week 7 lab sheet and the existing CampusEats source code.
+
+Instead of replacing the entire application at once, I worked on one file at a time to reduce the risk of breaking existing features.
+
+I used separate browser windows to test the student and vendor accounts at the same time.
+
+I tested vendor applications, admin approval, incoming orders, order status updates, menu management, and the Daily Special countdown.
+
+I checked the actual documents in Firebase Console to verify ownership fields, user roles, order statuses, and Daily Special timestamps.
+
+I also used the Rules Playground to check that a student could read their own order but could not:
+
+- Update a restaurant's menu item.
+- Change their own role to admin.
+- Read another student's order.
+- Cancel an order that was already Preparing.
+- Change the specialEndsAt field.
+
+I saved screenshots of the security tests as evidence for my M2 report.
+
+I used npm run lint and npm run build to check for code problems during development.
+
+I also used Git to save my work in separate commits for user roles, vendor applications, the vendor dashboard, security rules, and my Daily Special feature.
+
+Overall, Week 7 taught me that AI can help me write and understand code, but I still need to verify the implementation, understand the security rules, and test the actual behaviour of the application.
+
+---

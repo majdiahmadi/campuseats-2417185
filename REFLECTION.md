@@ -351,3 +351,43 @@ For example, React Router manages navigation, Context shares data, hooks handle 
 I still need more practice writing React code independently, especially when working with several components at the same time.
 
 However, I now have a clearer understanding of how CampusEats works and how to extend it in future labs.
+
+---
+
+# Week 7
+
+## 1. Copy one rule from your firestore.rules and explain it line by line: who is allowed, and which condition stops everyone else.
+
+I chose the following rule from `firestore.rules`, which controls whether a student can cancel an order.
+
+```javascript
+allow delete: if signedIn()
+  && resource.data.studentUid == request.auth.uid
+  && resource.data.status == 'Received';
+```
+
+The `allow delete` statement controls whether an order document can be deleted. The `signedIn()` function checks whether the user is logged in. The second condition compares the student's UID stored in the order with the current user's Firebase UID.
+
+This prevents students from cancelling orders belonging to other users. The final condition checks whether the order status is still Received. All three conditions must be true before Firestore allows the deletion. I tested this using the Rules Playground and confirmed that a student cannot cancel an order that is already Preparing.
+
+## 2. For users, vendors, menu and orders: who can read and who can write each one, according to your rules?
+
+For the `users` collection, users can read and update their own profiles without changing their roles, while admins can read, update and delete user profiles. New users can only create their own profile with the student role.
+
+For the `vendors` collection, everyone can read approved restaurants, while admins and shop owners can also access their permitted unapproved restaurants. Authenticated users can submit their own vendor applications, shop owners can update their restaurant information without changing ownership or approval status, and admins can create, approve, update and delete restaurants.
+
+For the `menu` subcollection, everyone can read the menu items, but only the restaurant owner and admins can add, update or delete them.
+
+For the `orders` collection, students can read their own orders, vendors can read orders assigned to them, and admins can read all orders. Authenticated users can create their own valid orders, assigned vendor owners can update the order status, and students can only change the pickup time or cancel their own orders while the status is Received.
+
+## 3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
+
+Hiding buttons in React only changes what the user can see on the screen. A student could still try to send a request directly to Firestore using the browser console without clicking any button.
+
+I learned that `RoleRoute` and conditional rendering are useful for controlling navigation and displaying the correct interface, but they are not enough to protect the database. Firestore Security Rules check whether each request is authorized before allowing any data to be changed.
+
+In my menu security rule, only the restaurant owner and admins can write menu documents. I tested this using the Rules Playground and confirmed that a student cannot update a menu price or change the `specialEndsAt` field for my Daily Special feature.
+
+This helped me understand why authorization must be enforced at the database level instead of relying only on the frontend.
+
+---

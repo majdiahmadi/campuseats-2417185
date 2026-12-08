@@ -657,4 +657,901 @@ I also learned that a successful build does not mean the database is ready. I st
 
 Week 6 made CampusEats feel more like a real food ordering application, although it is still a class project without payment processing or proper production security rules.
 
+# Week 7 - Roles, Security Rules and Vendor Management
+
+## 36. Why I added user roles
+
+Before Week 7, CampusEats could identify users through Firebase Authentication, but it did not distinguish between students, vendors, and administrators.
+
+In Week 7, I added three user roles:
+
+- Student: Can browse restaurants, place orders, and manage their own orders.
+- Vendor: Can manage their own restaurant, menu items, incoming orders, and Daily Special.
+- Admin: Can approve vendor applications and manage user roles.
+
+Firebase Authentication still identifies the signed-in user. However, the user's role is now stored in Cloud Firestore.
+
+This helps the application determine which pages and functions should be available to each user.
+
+## 37. How I store user profiles
+
+I created a new top-level collection called `users` in Firestore.
+
+Each user profile uses the Firebase Authentication UID as its document ID.
+
+The structure looks like this:
+
+```text
+users
+  └── user-uid
+      ├── name
+      ├── email
+      ├── role
+      └── createdAt
+```
+
+I created `src/services/users.js` to manage user profiles.
+
+When a new user registers, the application creates a Firestore profile with the default role of `student`.
+
+This means users cannot register directly as an admin or vendor through the normal registration process.
+
+I also updated `AuthProvider.jsx` to retrieve the user's Firestore profile and listen for changes to their role.
+
+Other components can now access the user's information through `useAuth()`.
+
+```jsx
+const { user, profile, role, loading } = useAuth()
+```
+
+If an administrator approves a vendor application, the user's role can update through the Firestore subscription.
+
+## 38. How RoleRoute works
+
+In Week 5, I created `ProtectedRoute.jsx` to restrict certain pages to signed-in users.
+
+However, being signed in does not mean that a user should have access to every page.
+
+For Week 7, I created `RoleRoute.jsx` to restrict pages based on user roles.
+
+For example, only users with the vendor role should be able to access the vendor dashboard.
+
+```jsx
+<Route element={<RoleRoute roles={['vendor']} />}>
+  <Route path="dashboard" element={<DashboardPage />} />
+</Route>
+```
+
+The admin page uses a similar structure.
+
+```jsx
+<Route element={<RoleRoute roles={['admin']} />}>
+  <Route path="admin" element={<AdminPage />} />
+</Route>
+```
+
+This means students cannot access the vendor dashboard or admin page through normal application navigation.
+
+I also restricted the development-only `/seed` page to administrators.
+
+RoleRoute improves frontend access control, but Firestore Security Rules are still needed to protect the database.
+
+## 39. How I updated the Header
+
+I updated `Header.jsx` to display different navigation links depending on the signed-in user's role.
+
+Students can see the Sell food link, which allows them to apply to become a vendor.
+
+Vendors can see the Dashboard link.
+
+Administrators can see the Admin link.
+
+The Header also displays the current user's name and role.
+
+The existing Vendors, My Orders, Cart, and Log out functionality remains available according to the application's navigation settings.
+
+This helped me understand how conditional rendering can be used to create different interfaces for different types of users.
+
+## 40. How the application is organized in Week 7
+
+The application now includes authentication, shared cart state, role-based navigation, vendor management, and Firestore services.
+
+The updated application structure looks like this:
+
+```text
+BrowserRouter
+└── AuthProvider
+    └── CartProvider
+        └── Routes
+            └── Layout
+                ├── Header
+                ├── Outlet
+                │   ├── HomePage
+                │   ├── VendorPage
+                │   ├── LoginPage
+                │   ├── RegisterPage
+                │   ├── ProtectedRoute
+                │   │   ├── CartPage
+                │   │   ├── OrdersPage
+                │   │   └── BecomeVendorPage
+                │   ├── RoleRoute (vendor)
+                │   │   └── DashboardPage
+                │   ├── RoleRoute (admin)
+                │   │   ├── AdminPage
+                │   │   └── SeedPage (development only)
+                │   └── NotFoundPage
+                └── Footer
+```
+
+The main service files are:
+
+- `users.js` for creating and managing user profiles.
+- `vendors.js` for vendor applications, menu management, and Daily Special management.
+- `orders.js` for creating, reading, updating, and cancelling orders.
+
+I also created `useSubscription.js` to reuse Firestore subscription logic instead of repeating the same loading and error handling in several components.
+
+## 41. How I updated the Firestore structure
+
+In Week 7, I added ownership and approval information to the existing restaurant documents.
+
+The updated Firestore structure looks like this:
+
+```text
+users
+└── user-uid
+    ├── name
+    ├── email
+    └── role
+
+vendors
+└── 2417185-jackals-corner
+    ├── name
+    ├── location
+    ├── openHours
+    ├── isOpen
+    ├── approved
+    ├── ownerUid
+    └── menu
+        └── 2417185-jc-1
+            ├── name
+            ├── description
+            ├── price
+            ├── category
+            ├── available
+            ├── photoUrl
+            ├── special
+            └── specialEndsAt
+
+orders
+└── order-document-id
+    ├── studentUid
+    ├── studentName
+    ├── vendorId
+    ├── vendorName
+    ├── vendorOwnerUid
+    ├── mahallah
+    ├── pickupTime
+    ├── items
+    ├── total
+    ├── status
+    └── createdAt
+```
+
+The `approved` field determines whether a restaurant has been approved by an administrator.
+
+The `ownerUid` field identifies the Firebase user who owns the restaurant.
+
+The `vendorOwnerUid` field in an order identifies which vendor account should receive the order.
+
+These fields are important because the application and security rules use them to identify document ownership.
+
+## 42. How vendor applications work
+
+I created `BecomeVendorPage.jsx` so students can apply to become vendors.
+
+The student enters the following information:
+
+- Restaurant name.
+- Restaurant location.
+- Opening hours.
+
+The application calls `applyAsVendor()` in `services/vendors.js`.
+
+When the application is submitted, Firestore creates a new vendor document with `approved` set to `false` and `ownerUid` set to the applicant's Firebase UID.
+
+The restaurant starts with `isOpen` set to `false`.
+
+The student remains a student while the application is waiting for approval.
+
+I also updated the Home page's vendor query so that only approved restaurants are displayed.
+
+```javascript
+const q = query(
+  collection(db, 'vendors'),
+  where('approved', '==', true)
+)
+```
+
+This prevents pending restaurant applications from appearing in the public restaurant list.
+
+## 43. How admin approval works
+
+I created `AdminPage.jsx` so administrators can view pending vendor applications.
+
+The page retrieves restaurants where `approved` is `false`.
+
+When an administrator approves an application, the `approveVendor()` function performs two changes:
+
+1. Sets the restaurant's `approved` field to `true`.
+2. Changes the restaurant owner's role from `student` to `vendor`.
+
+I use `writeBatch()` to perform these changes together.
+
+```javascript
+export async function approveVendor(vendor) {
+  const batch = writeBatch(db)
+
+  batch.update(
+    doc(db, 'vendors', vendor.id),
+    { approved: true }
+  )
+
+  batch.update(
+    doc(db, 'users', vendor.ownerUid),
+    { role: 'vendor' }
+  )
+
+  await batch.commit()
+}
+```
+
+Using a batch means both changes succeed together or neither is applied.
+
+This prevents situations where a restaurant becomes approved but its owner still has the student role because one of the writes failed.
+
+## 44. How the vendor dashboard works
+
+I created `DashboardPage.jsx` to provide vendors with a page for managing their restaurants.
+
+The dashboard uses the current user's Firebase UID to find the restaurant owned by that user.
+
+```javascript
+const q = query(
+  collection(db, 'vendors'),
+  where('ownerUid', '==', uid)
+)
+```
+
+The dashboard contains four main sections:
+
+- Restaurant information and open or close control.
+- Daily Special management.
+- Incoming student orders.
+- Menu management.
+
+The vendor can only open the dashboard through the vendor role route.
+
+The dashboard also checks whether the user owns an assigned restaurant and whether that restaurant has been approved.
+
+If the account does not own a restaurant, the dashboard displays a No shop assigned message.
+
+## 45. How vendors receive incoming orders
+
+In Week 6, orders contained the student's UID and the restaurant ID.
+
+For Week 7, I added the `vendorOwnerUid` field so an order can be associated with the restaurant owner's Firebase account.
+
+I updated `VendorPage.jsx` and `HomePage.jsx` to include vendor ownership information in menu items.
+
+```javascript
+const items = menu.map((item) => ({
+  ...item,
+  vendorId: vendor.id,
+  vendorName: vendor.name,
+  vendorOwnerUid: vendor.ownerUid ?? null,
+}))
+```
+
+When a student adds food to the cart, the menu item carries its vendor information.
+
+The `placeOrders()` function then stores this information in the order document.
+
+```javascript
+vendorId,
+vendorName: lines[0].item.vendorName,
+vendorOwnerUid: lines[0].item.vendorOwnerUid ?? null,
+```
+
+The vendor dashboard uses `subscribeToVendorOrders()` to retrieve orders belonging to the signed-in vendor.
+
+```javascript
+const q = query(
+  collection(db, 'orders'),
+  where('vendorOwnerUid', '==', ownerUid)
+)
+```
+
+Because this query uses `onSnapshot()`, the dashboard can receive new orders without refreshing the browser.
+
+Orders created before the ownership field was introduced may not appear on the vendor dashboard. New orders need to contain the correct vendorOwnerUid.
+
+## 46. How vendors update order statuses
+
+I created `VendorOrders.jsx` to display incoming orders and allow vendors to update their preparation status.
+
+The available statuses are defined in `services/orders.js`.
+
+```javascript
+export const STATUSES = [
+  'Received',
+  'Preparing',
+  'Ready',
+  'Collected',
+]
+```
+
+The order workflow is:
+
+```text
+Received
+    |
+    v
+Preparing
+    |
+    v
+Ready
+    |
+    v
+Collected
+```
+
+I find the next status using the current order status and its position in the array.
+
+```javascript
+const currentIndex = STATUSES.indexOf(order.status)
+
+const next = currentIndex >= 0
+  ? STATUSES[currentIndex + 1]
+  : undefined
+```
+
+For example, when an order is Received, the vendor sees a Mark Preparing button.
+
+When the button is clicked, the application calls `updateOrderStatus()`.
+
+```javascript
+return updateDoc(orderRef, {
+  status,
+})
+```
+
+The student and vendor interfaces both listen to Firestore changes.
+
+This allows the student's order status tracker to update when the vendor changes the status.
+
+Collected orders are removed from the active incoming orders list.
+
+The React interface follows the correct status sequence. The required lab security rule restricts vendors to changing the status field, but it does not enforce the complete status sequence at the database level.
+
+## 47. How vendors manage their menus
+
+I created `MenuManager.jsx` so vendors can manage their menu items directly from the dashboard.
+
+The component supports the following operations:
+
+- Add new food items.
+- Enter a food name and description.
+- Set the price.
+- Set the food category.
+- Add an optional photo URL.
+- Mark food as sold out.
+- Restore food availability.
+- Delete food items.
+
+The component uses the following functions from `services/vendors.js`:
+
+```javascript
+subscribeToMenu()
+addMenuItem()
+setItemAvailable()
+deleteMenuItem()
+```
+
+I added validation to prevent empty food names and invalid prices.
+
+I also added a confirmation message before deleting a menu item.
+
+The menu manager uses a Firestore subscription, so changes can appear automatically on the student's restaurant page.
+
+This means vendors no longer need to edit their menu documents manually in Firebase Console.
+
+## 48. How vendors open and close their restaurants
+
+The dashboard includes a checkbox that allows a vendor to change whether their restaurant is open.
+
+The checkbox uses the restaurant's `isOpen` field.
+
+When the vendor changes the checkbox, the application calls `setVendorOpen()`.
+
+```javascript
+export function setVendorOpen(vendorId, isOpen) {
+  return updateDoc(
+    doc(db, 'vendors', vendorId),
+    { isOpen }
+  )
+}
+```
+
+This changes the restaurant's open or closed status in Firestore.
+
+Because the restaurant information is loaded through a real-time subscription, the updated status can also appear on the Home page without refreshing.
+
+## 49. How I handled menu photos
+
+Lab 7 introduces Cloud Storage as a way to store uploaded food images.
+
+For my implementation, I used the optional photo URL approach instead of enabling paid Cloud Storage.
+
+The vendor can enter an image URL when adding a menu item.
+
+The URL is saved in the menu document using the `photoUrl` field.
+
+If no URL is provided, the field is stored as `null`.
+
+This allows me to support optional food image references without implementing image uploads or using a paid Firebase Storage plan.
+
+Actual image file uploads are not implemented in my current application.
+
+## 50. Why I added Firestore Security Rules
+
+Before Week 7, I was using Firestore test-mode security rules during development.
+
+Although this made it easier to create and test the application, it did not provide proper access control for users.
+
+I created a `firestore.rules` file in the project root and completed the required security rules from the Week 7 lab sheet.
+
+I then published these rules through Firebase Console.
+
+The rules check authentication, document ownership, user roles, and which fields are being changed.
+
+For example, I use this helper function to check whether someone is authenticated:
+
+```javascript
+function signedIn() {
+  return request.auth != null;
+}
+```
+
+I also use an administrator helper function that reads the user's role from their Firestore profile.
+
+The main purpose of these rules is to prevent unauthorized database operations, even when someone tries to bypass the React interface.
+
+## 51. How I protect user profiles
+
+The user profile rules allow users to read their own profiles.
+
+Administrators can also read user profiles.
+
+When a new profile is created by its owner, the role must be `student`.
+
+```javascript
+allow create: if isUser(uid)
+  && request.resource.data.role == 'student';
+```
+
+Users can update their own profile, but they cannot change their own role.
+
+```javascript
+allow update: if isAdmin()
+  || (
+    isUser(uid)
+    && request.resource.data.role
+      == resource.data.role
+  );
+```
+
+This prevents students from promoting themselves to admin by directly updating their Firestore documents.
+
+Administrators are allowed to update user roles so they can approve vendor applications.
+
+## 52. How I protect vendor and menu documents
+
+Approved restaurants can be read by everyone.
+
+Pending restaurant applications can be read by their owners and administrators.
+
+Authenticated users can create their own unapproved vendor applications.
+
+Restaurant owners can update their restaurant information, but they cannot change their own approval status or transfer ownership through an ordinary vendor update.
+
+The menu security rule is:
+
+```javascript
+match /menu/{itemId} {
+  allow read: if true;
+
+  allow write: if isAdmin()
+    || (
+      signedIn()
+      && vendorOwner(vendorId) == request.auth.uid
+    );
+}
+```
+
+Everyone can read menu items because customers need to browse restaurant menus.
+
+Only administrators and the restaurant owner can create, update, or delete menu documents under the lab's ownership-based rule.
+
+This also protects menu fields such as price, availability, special, and specialEndsAt.
+
+## 53. How I protect order creation - TODO 4
+
+I completed TODO 4 to control who can create orders.
+
+```javascript
+allow create: if signedIn()
+  && request.resource.data.studentUid
+    == request.auth.uid
+  && request.resource.data.status == 'Received'
+  && request.resource.data.vendorOwnerUid
+    == vendorOwner(request.resource.data.vendorId);
+```
+
+The first condition checks whether the user is authenticated.
+
+The second condition prevents someone from placing an order using another student's UID.
+
+The third condition ensures that new orders start with the Received status.
+
+The final condition checks whether the vendor owner UID in the new order matches the actual restaurant owner.
+
+This helps prevent orders from being assigned to an unrelated vendor account.
+
+## 54. How I protect vendor order updates - TODO 5
+
+I completed TODO 5 so vendors can update the status of their assigned orders.
+
+```javascript
+allow update: if signedIn()
+  && resource.data.vendorOwnerUid == request.auth.uid
+  && request.resource.data
+    .diff(resource.data)
+    .affectedKeys()
+    .hasOnly(['status']);
+```
+
+The vendor's Firebase UID must match the vendorOwnerUid stored in the existing order.
+
+I also use `diff()` and `affectedKeys()` to restrict which fields can be changed.
+
+The `hasOnly(['status'])` condition means the vendor can only modify the status field through this rule.
+
+The vendor cannot use this permission to change the student's name, order total, food items, or pickup time.
+
+The required rule does not yet prevent a vendor from skipping order stages or entering an unsupported status through a direct database request.
+
+## 55. How I protect student order updates and cancellation - TODO 6
+
+I completed TODO 6 to restrict changes to student orders.
+
+Students can only change their own order's pickup time while its status is Received.
+
+```javascript
+allow update: if signedIn()
+  && resource.data.studentUid == request.auth.uid
+  && resource.data.status == 'Received'
+  && request.resource.data
+    .diff(resource.data)
+    .affectedKeys()
+    .hasOnly(['pickupTime']);
+```
+
+Students can also cancel their own orders while the status is Received.
+
+```javascript
+allow delete: if signedIn()
+  && resource.data.studentUid == request.auth.uid
+  && resource.data.status == 'Received';
+```
+
+Once the vendor changes the order status to Preparing, the student can no longer cancel it or change the pickup time using these permissions.
+
+This is more secure than only hiding the Save time and Cancel order buttons in React.
+
+Firestore checks the actual request before allowing the operation.
+
+## 56. How I tested my security rules
+
+I used Firebase Rules Playground to simulate database requests from different user accounts.
+
+The Rules Playground allows me to enter a document path, select an operation, and provide the Firebase UID of the user making the request.
+
+The required tests were:
+
+- Allow a student to read their own order.
+- Deny a student from changing a restaurant's menu item.
+- Deny a student from changing their own role to admin.
+- Deny a student from reading another student's order.
+- Deny a student from cancelling a Preparing order.
+- Deny a student from changing the Daily Special deadline.
+
+I captured screenshots of the simulations for my M2 report.
+
+I also learned that the document path must match the actual Firestore document.
+
+If the document does not exist or the path is incorrect, the simulation may produce an error instead of the expected authorization result.
+
+## 57. My personal feature: Daily Special with Countdown
+
+My matric number is 2417185, so my assigned personal feature is digit 5, which is the Daily Special with Countdown.
+
+I continued improving this feature throughout the React labs.
+
+The development of my personal feature was:
+
+- Week 3: Created a countdown using a fixed end time.
+- Week 4: Preserved the countdown while introducing React Router and Context.
+- Week 5: Connected the Daily Special to the user's authentication state.
+- Week 6: Stored the special and countdown deadline in Firestore.
+- Week 7: Allowed vendors to manage the Daily Special directly from their dashboard.
+
+In Week 7, I created `SpecialManager.jsx`.
+
+The component allows the vendor to:
+
+- Select an available menu item as today's special.
+- Choose an end date and time.
+- Save the Daily Special.
+- Edit the current special.
+- Replace the current special with another menu item.
+- Clear the current special.
+
+This means the vendor no longer needs to manually change the Daily Special through Firebase Console.
+
+## 58. How the Daily Special is stored
+
+The Daily Special continues to use two fields in the menu document:
+
+```javascript
+special: true
+specialEndsAt: Firestore Timestamp
+```
+
+The `special` field identifies the featured menu item.
+
+The `specialEndsAt` field stores the date and time when the countdown ends.
+
+I added the `setDailySpecial()` function to `services/vendors.js`.
+
+The function validates that the selected item exists, that it is available, and that the deadline is in the future.
+
+The selected date is converted into a Firestore Timestamp.
+
+```javascript
+const deadline = Timestamp.fromDate(endDate)
+```
+
+I use a Firestore batch to assign the new Daily Special and remove the previous special together.
+
+The selected menu item receives:
+
+```javascript
+{
+  special: true,
+  specialEndsAt: deadline
+}
+```
+
+A previous featured item receives:
+
+```javascript
+{
+  special: false,
+  specialEndsAt: null
+}
+```
+
+I also added `clearDailySpecial()` so the vendor can remove the featured item.
+
+The countdown uses the deadline saved in Firestore instead of a fixed value inside the React code.
+
+## 59. How the Daily Special updates in real time
+
+The Home page and Vendor page use Firestore subscriptions to retrieve menu data.
+
+When the vendor changes the featured item or its deadline, Firestore sends the updated menu data to the application.
+
+The DailySpecial component receives the new item and its specialEndsAt value.
+
+It uses the Timestamp to calculate the remaining time.
+
+```javascript
+const endMilliseconds = item.specialEndsAt?.toMillis?.()
+```
+
+The countdown updates every second using the existing timer logic.
+
+This allows students to receive an updated Daily Special without manually refreshing the page.
+
+I also updated the Home page so that the featured item carries the restaurant's name, ID, and owner UID.
+
+This keeps the Daily Special compatible with the vendor order system.
+
+The Home page continues to feature Jackal's Corner specifically, while individual restaurant pages display their own configured special.
+
+## 60. How I protect the Daily Special feature
+
+The Daily Special fields are stored inside restaurant menu documents.
+
+Therefore, the existing menu security rule also protects the feature.
+
+```javascript
+allow write: if isAdmin()
+  || (
+    signedIn()
+    && vendorOwner(vendorId) == request.auth.uid
+  );
+```
+
+A normal student who does not own the restaurant cannot modify its special or specialEndsAt fields.
+
+I used the Rules Playground to simulate a student attempting to update the specialEndsAt field in Jackal's Corner.
+
+I saved the required security evidence as:
+
+```text
+docs/m2/fig-3-2-feature-rule.png
+```
+
+This demonstrates that the Daily Special is managed by an authorized restaurant owner and protected against unauthorized changes from other students.
+
+## 61. Problems I faced in Week 7
+
+One of the first problems was that my restaurants disappeared from the Home page after I changed the vendor query to retrieve approved restaurants only.
+
+When I checked Firebase Console, the existing restaurant documents did not contain the approved field.
+
+I fixed this by adding the missing approval and ownership information.
+
+Another problem was that deleting a user profile from Firestore did not remove the user's Firebase Authentication account.
+
+I learned that Firebase Authentication and Firestore are separate services.
+
+Deleting a Firestore profile does not automatically delete the authentication account.
+
+I also encountered a problem where the vendor dashboard displayed No shop assigned.
+
+Although the account had the vendor role, the dashboard still needed to find a restaurant with a matching ownerUid.
+
+I checked the Firebase Authentication UID and corrected the restaurant ownership information.
+
+Another issue was that existing orders did not contain vendorOwnerUid.
+
+I needed to place a fresh order after correcting the restaurant ownership.
+
+I also encountered null value errors in Rules Playground when the document path did not correctly identify an existing order.
+
+These problems taught me to check the actual Firestore data instead of assuming every issue comes from the React code.
+
+## 62. How I tested the application
+
+For Week 7, I used separate browser windows to test different accounts.
+
+One window was used for the student account, while another was used for the vendor account.
+
+The main application checks included:
+
+- Registering a new student account.
+- Submitting a vendor application.
+- Approving a vendor application as an administrator.
+- Checking whether the correct navigation links appear.
+- Opening the vendor dashboard.
+- Placing a student order.
+- Receiving an order on the vendor dashboard.
+- Changing an order status to Preparing.
+- Checking the student's live order tracker.
+- Adding a new menu item.
+- Marking a menu item as sold out.
+- Restoring menu item availability.
+- Deleting a menu item.
+- Opening and closing the restaurant.
+- Configuring the Daily Special.
+- Changing its countdown deadline.
+- Clearing the Daily Special.
+- Testing Firestore security permissions.
+
+I also used these commands during development:
+
+```bash
+npm run lint
+npm run build
+```
+
+The final lint and build results should be checked before creating the Week 7 Git tag.
+
+## 63. M2 screenshot evidence
+
+I saved the screenshots in the `docs/m2/` folder.
+
+The Week 6 evidence consists of:
+
+- `fig-1-1-firestore-shop.png`
+- `fig-2-0-order-doc.png`
+- `fig-3-1-feature-data.png`
+
+The Week 7 evidence consists of:
+
+- `fig-1-3-vendor-dashboard.png`
+- `fig-2-1-playground-allowed.png`
+- `fig-2-2-playground-denied.png`
+- `fig-2-2-denied-role.png`
+- `fig-2-2-denied-other-order.png`
+- `fig-2-2-denied-cancel.png`
+- `fig-3-2-feature-rule.png`
+
+These screenshots provide evidence of the database structure, vendor dashboard, security rules, and my personal feature.
+
+I also updated REFLECTION.md and AI_USAGE.md to explain what I learned and how I used AI during the lab.
+
+## 64. What the application cannot do yet
+
+CampusEats now supports authentication, user roles, real-time database updates, vendor management, and the required Firestore security rules.
+
+However, it is still a class project and has several limitations.
+
+- There is no real payment processing.
+- There is no delivery management system.
+- Image uploads through Firebase Cloud Storage are not implemented.
+- Menu prices and order totals are not independently validated by a trusted backend.
+- Order status transitions are controlled by the React interface but are not fully enforced by the required lab security rules.
+- The optional five-minute order cancellation limit is not implemented.
+- Daily Specials are configured manually by the vendor rather than scheduled automatically every day.
+- The current Daily Special implementation is designed for normal use by one vendor and does not guarantee uniqueness during simultaneous updates from multiple sessions.
+- Further security testing and production-level validation would be needed before deploying the application as a real food ordering service.
+
+These limitations do not prevent the application from demonstrating the main Week 7 lab requirements.
+
+## 65. What I learned from Week 7
+
+Week 7 helped me understand how authentication and authorization work together.
+
+I learned that Firebase Authentication identifies the current user, while Firestore profiles can store additional information such as user roles.
+
+I also learned how to use document ownership to control access to restaurant menus and student orders.
+
+The vendor dashboard helped me understand how two different users can interact with the same cloud database in real time.
+
+Another important lesson was learning how Firestore Security Rules protect application data.
+
+Before this lab, I mainly controlled access through React components and conditional rendering.
+
+Now I understand that frontend restrictions are not enough to prevent unauthorized database requests.
+
+I also learned how to extend my Daily Special feature from a simple countdown into a vendor-managed feature with real-time updates and database protection.
+
+Overall, Week 7 made CampusEats more complete by introducing separate student, vendor, and admin responsibilities.
+
+---
+
+# Overall Conclusion - Weeks 1 to 7
+
+CampusEats started as a simple React application with reusable components.
+
+Over the following labs, I added state management, shopping cart functionality, checkout validation, routing, Context, authentication, and Cloud Firestore.
+
+In Week 7, I introduced user roles, vendor applications, admin approval, vendor dashboards, and Firestore Security Rules.
+
+The application now allows students to browse restaurants and place orders, vendors to manage their shops and incoming orders, and administrators to approve vendor applications.
+
+My personal Daily Special feature also developed from a fixed countdown into a Firestore-based feature that vendors can manage directly from their dashboard.
+
+The most important lesson from these labs is that building an application involves more than creating a user interface.
+
+I also need to organize the code properly, validate user input, manage application state, protect database access, and test how the different parts work together.
+
+I used ChatGPT throughout the labs to help me understand concepts, develop code, and troubleshoot problems. I still needed to compare its suggestions with the lab instructions, check my existing files, and test the application myself.
+
+CampusEats is still an educational project, but it now demonstrates many of the main concepts involved in building a modern React application connected to a cloud database.
+
 ---
