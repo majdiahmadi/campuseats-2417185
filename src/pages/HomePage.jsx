@@ -12,13 +12,17 @@ const SPECIAL_VENDOR_ID = '2417185-jackals-corner'
 // HomePage displays live restaurants and today's special.
 export default function HomePage() {
 
-  // Load all restaurants from Firestore.
+  // Load all approved restaurants from Firestore.
   const { vendors, loading, error, reload } = useVendors()
 
   // Load Jackal's Corner and its menu separately.
+  //
+  // WEEK 7: Retrieve the vendor document as well
+  // so that we can identify the restaurant owner.
   const {
+    vendor: specialVendor,
     menu: specialMenu,
-    error: specialError
+    error: specialError,
   } = useVendor(SPECIAL_VENDOR_ID)
 
   // Show loading while restaurant data is being retrieved.
@@ -32,9 +36,22 @@ export default function HomePage() {
   }
 
   // Find the featured menu item using its Firestore special field.
-  const specialItem = specialMenu.find(
+  const featuredItem = specialMenu.find(
     (item) => item.special === true
   )
+
+  // WEEK 7: Attach vendor information to the Daily Special.
+  //
+  // Only display the special if the restaurant is approved.
+  // This ensures orders are assigned to the correct vendor.
+  const specialItem = featuredItem && specialVendor?.approved
+    ? {
+        ...featuredItem,
+        vendorId: specialVendor.id,
+        vendorName: specialVendor.name,
+        vendorOwnerUid: specialVendor.ownerUid ?? null,
+      }
+    : null
 
   // Keep Jackal's Corner first in the restaurant list.
   const sortedVendors = [...vendors].sort((a, b) => {
@@ -65,7 +82,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Display the list of restaurants from Firestore. */}
+      {/* Display the list of approved restaurants from Firestore. */}
       <section>
         <h2 className="section-title">
           Campus Food Vendors

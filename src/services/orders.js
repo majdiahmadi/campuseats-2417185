@@ -14,6 +14,17 @@ import {
 import { db } from '../firebase.js'
 
 
+// WEEK 7 B3: ORDER STATUS WORKFLOW
+
+// Define the available order statuses in their correct sequence.
+export const STATUSES = [
+  'Received',
+  'Preparing',
+  'Ready',
+  'Collected',
+]
+
+
 // Save orders from the shopping cart into Firestore.
 // Each vendor receives a separate order document.
 export async function placeOrders(user, cart, details) {
@@ -54,6 +65,10 @@ export async function placeOrders(user, cart, details) {
       vendorId,
       vendorName: lines[0].item.vendorName,
 
+      // WEEK 7: Store the vendor owner's Firebase UID.
+      // This allows vendors to retrieve their incoming orders.
+      vendorOwnerUid: lines[0].item.vendorOwnerUid ?? null,
+
       // Ordered items.
       items: lines.map(({ item, qty }) => ({
         itemId: item.id,
@@ -81,6 +96,8 @@ export async function placeOrders(user, cart, details) {
 }
 
 
+// WEEK 6: STUDENT ORDER SUBSCRIPTION
+
 // Listen to orders belonging to the signed-in student.
 export function subscribeToMyOrders(uid, onData, onError) {
 
@@ -99,8 +116,8 @@ export function subscribeToMyOrders(uid, onData, onError) {
 
       // Convert Firestore documents into JavaScript objects.
       const orders = snapshot.docs.map((d) => ({
-        id: d.id,
         ...d.data(),
+        id: d.id,
       }))
 
       // Sort orders from newest to oldest.
@@ -131,7 +148,7 @@ export function changePickupTime(orderId, pickupTime) {
 
   // Update the pickup time without changing other fields.
   return updateDoc(orderRef, {
-    pickupTime
+    pickupTime,
   })
 }
 
@@ -146,4 +163,71 @@ export function cancelOrder(orderId) {
 
   // Permanently delete the order document.
   return deleteDoc(orderRef)
+}
+
+
+// WEEK 7 B3: VENDOR ORDER SUBSCRIPTION
+
+// Listen to incoming orders belonging to a vendor.
+export function subscribeToVendorOrders(
+  ownerUid,
+  onData,
+  onError
+) {
+
+  // Only retrieve orders assigned to this vendor owner.
+  const q = query(
+    collection(db, 'orders'),
+    where('vendorOwnerUid', '==', ownerUid)
+  )
+
+  // Listen for real-time changes to incoming orders.
+  return onSnapshot(
+    q,
+
+    (snapshot) => {
+
+      // Convert Firestore documents into JavaScript objects.
+      const orders = snapshot.docs.map((d) => ({
+        ...d.data(),
+        id: d.id,
+      }))
+
+      // Sort incoming orders from oldest to newest.
+      // Earlier orders should be prepared first.
+      orders.sort(
+        (a, b) =>
+          (a.createdAt?.toMillis?.() ?? Date.now()) -
+          (b.createdAt?.toMillis?.() ?? Date.now())
+      )
+
+      // Send the latest incoming orders to the dashboard.
+      onData(orders)
+    },
+
+    // Handle Firestore errors.
+    onError
+  )
+}
+
+
+// WEEK 7 B3: UPDATE ORDER STATUS
+
+// Allow a vendor to update an order's preparation status.
+export function updateOrderStatus(orderId, status) {
+
+  // Validate that the supplied status is supported.
+  if (!STATUSES.includes(status)) {
+    return Promise.reject(
+      new Error('Invalid order status.')
+    )
+  }
+
+  // Reference the order document in Firestore.
+  const orderRef = doc(db, 'orders', orderId)
+
+  // Update only the status field.
+  return updateDoc(orderRef, {
+    status,
+  })
 }

@@ -35,6 +35,9 @@ import SeedPage from './pages/SeedPage.jsx'
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 
+// Week 7 B3: Import the vendor dashboard.
+import DashboardPage from './pages/DashboardPage.jsx'
+
 // Main CampusEats application component.
 //
 // Week 7 architecture:
@@ -48,6 +51,7 @@ import AdminPage from './pages/AdminPage.jsx'
 // 8. SeedPage uploads approved demo vendors and menus.
 // 9. BecomeVendorPage allows students to apply as vendors.
 // 10. AdminPage allows admins to approve vendor applications.
+// 11. DashboardPage allows vendors to manage orders and menus.
 function App() {
   return (
     <BrowserRouter>
@@ -110,6 +114,19 @@ function App() {
                 <Route
                   path="become-vendor"
                   element={<BecomeVendorPage />}
+                />
+
+              </Route>
+
+              {/* VENDOR-ONLY ROUTES: Only users with the vendor
+                  role can access these pages. */}
+              <Route element={<RoleRoute roles={['vendor']} />}>
+
+                {/* WEEK 7 B3: Manage incoming orders,
+                    restaurant status and menu items. */}
+                <Route
+                  path="dashboard"
+                  element={<DashboardPage />}
                 />
 
               </Route>

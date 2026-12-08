@@ -46,13 +46,18 @@ export default function VendorPage() {
 
   // Attach vendor details to every menu item.
   // This allows the cart to identify the restaurant.
+  //
+  // WEEK 7: Include the vendor owner's Firebase UID
+  // so that orders appear in the correct vendor dashboard.
   const items = menu.map((item) => ({
     ...item,
     vendorId: vendor.id,
-    vendorName: vendor.name
+    vendorName: vendor.name,
+    vendorOwnerUid: vendor.ownerUid ?? null,
   }))
 
   // Find the Daily Special using the Firestore special field.
+  // The special item also contains the vendor ownership information.
   const specialItem = items.find(
     (item) => item.special === true
   )
