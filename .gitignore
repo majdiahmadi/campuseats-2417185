@@ -26,3 +26,6 @@ dist-ssr
 # Windows system files
 desktop.ini
 Thumbs.db
+
+# Firebase deployment cache
+/.firebase/
