@@ -1,5 +1,5 @@
-
 import { useState } from 'react'
+import { validateCheckout } from '../validation.js'
 
 const MAHALLAHS = [
   'Ali',
@@ -12,34 +12,8 @@ const MAHALLAHS = [
   'Zubair'
 ]
 
-// Validate checkout details.
-function validate(values) {
-  const errors = {}
-
-  // Name must contain at least 3 characters.
-  if (values.name.trim().length < 3) {
-    errors.name = 'Enter your name (at least 3 characters).'
-  }
-
-  // Mahallah must be selected.
-  if (!values.mahallah) {
-    errors.mahallah = 'Please select your mahallah.'
-  }
-
-  // Pickup time must be between 07:00 and 22:00.
-  if (
-    !values.pickupTime ||
-    values.pickupTime < '07:00' ||
-    values.pickupTime > '22:00'
-  ) {
-    errors.pickupTime =
-      'Choose a pickup time between 07:00 and 22:00.'
-  }
-
-  return errors
-}
-
 // CheckoutForm collects and validates order information.
+// WEEK 8 B2: Validation logic is now in validation.js.
 function CheckoutForm({
   defaultName = '',
   onPlaceOrder,
@@ -73,7 +47,9 @@ function CheckoutForm({
     // Do not submit while an order is being saved.
     if (busy) return
 
-    const found = validate(values)
+    // WEEK 8 B2: Use the extracted pure validation function.
+    const found = validateCheckout(values)
+
     setErrors(found)
 
     // Submit only when all fields are valid.
