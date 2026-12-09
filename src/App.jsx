@@ -1,4 +1,4 @@
-
+import { lazy } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router'
 
 // Import the authentication provider for Firebase login,
@@ -28,30 +28,34 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 
-// Import the Firestore seeding page from Week 6.
-import SeedPage from './pages/SeedPage.jsx'
-
-// Week 7: Import vendor application and admin approval pages.
+// Week 7: Import vendor application page.
 import BecomeVendorPage from './pages/BecomeVendorPage.jsx'
-import AdminPage from './pages/AdminPage.jsx'
 
-// Week 7 B3: Import the vendor dashboard.
-import DashboardPage from './pages/DashboardPage.jsx'
+// WEEK 8 B1: Lazy load rarely used pages.
+// These pages are downloaded only when they are needed.
+const DashboardPage = lazy(
+  () => import('./pages/DashboardPage.jsx')
+)
+
+const AdminPage = lazy(
+  () => import('./pages/AdminPage.jsx')
+)
+
+const SeedPage = lazy(
+  () => import('./pages/SeedPage.jsx')
+)
 
 // Main CampusEats application component.
 //
-// Week 7 architecture:
+// WEEK 8 architecture:
 // 1. BrowserRouter manages navigation using URLs.
 // 2. AuthProvider manages authentication, profiles and roles.
-// 3. CartProvider shares shopping cart data across the application.
+// 3. CartProvider shares optimized shopping cart state.
 // 4. Routes determines which page to display.
 // 5. Layout keeps Header and Footer visible.
 // 6. ProtectedRoute restricts pages to signed-in users.
 // 7. RoleRoute restricts pages to specific user roles.
-// 8. SeedPage uploads approved demo vendors and menus.
-// 9. BecomeVendorPage allows students to apply as vendors.
-// 10. AdminPage allows admins to approve vendor applications.
-// 11. DashboardPage allows vendors to manage orders and menus.
+// 8. React.lazy loads rarely used pages on demand.
 function App() {
   return (
     <BrowserRouter>
@@ -69,8 +73,7 @@ function App() {
             {/* Layout provides the shared Header, Outlet, and Footer. */}
             <Route element={<Layout />}>
 
-              {/* PUBLIC PAGE: Everyone can view approved restaurants
-                  and daily specials. */}
+              {/* PUBLIC PAGE: Everyone can view approved restaurants. */}
               <Route
                 index
                 element={<HomePage />}
@@ -118,12 +121,10 @@ function App() {
 
               </Route>
 
-              {/* VENDOR-ONLY ROUTES: Only users with the vendor
-                  role can access these pages. */}
+              {/* VENDOR-ONLY ROUTES */}
               <Route element={<RoleRoute roles={['vendor']} />}>
 
-                {/* WEEK 7 B3: Manage incoming orders,
-                    restaurant status and menu items. */}
+                {/* WEEK 8: Dashboard is now lazy loaded. */}
                 <Route
                   path="dashboard"
                   element={<DashboardPage />}
@@ -131,11 +132,10 @@ function App() {
 
               </Route>
 
-              {/* ADMIN-ONLY ROUTES: Only users with the admin
-                  role can access these pages. */}
+              {/* ADMIN-ONLY ROUTES */}
               <Route element={<RoleRoute roles={['admin']} />}>
 
-                {/* WEEK 7: Review and approve vendor applications. */}
+                {/* WEEK 8: Admin page is now lazy loaded. */}
                 <Route
                   path="admin"
                   element={<AdminPage />}
@@ -143,12 +143,14 @@ function App() {
 
               </Route>
 
-              {/* DEVELOPMENT ONLY: Upload demo data to Firestore.
-                  Week 7: Only admins can access the seed page. */}
+              {/* DEVELOPMENT ONLY:
+                  Upload demo data to Firestore.
+                  Only admins can access the seed page. */}
               {import.meta.env.DEV && (
 
                 <Route element={<RoleRoute roles={['admin']} />}>
 
+                  {/* WEEK 8: Seed page is now lazy loaded. */}
                   <Route
                     path="seed"
                     element={<SeedPage />}
@@ -158,7 +160,7 @@ function App() {
 
               )}
 
-              {/* NOT FOUND PAGE: Handles URLs that do not match any route. */}
+              {/* NOT FOUND PAGE */}
               <Route
                 path="*"
                 element={<NotFoundPage />}

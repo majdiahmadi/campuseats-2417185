@@ -1,29 +1,17 @@
-
+import { useCallback, useMemo } from 'react'
 import { CartContext } from './cart-context.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
 
 // CartProvider manages the shared shopping cart.
 // Completed orders are stored in Cloud Firestore.
+// WEEK 8 B1: Optimize callbacks and Context value.
 export function CartProvider({ children }) {
 
   // Store cart items in localStorage so they survive page refreshes.
   const [cart, setCart] = useLocalStorage('campuseats-cart', [])
 
-  // Calculate the total quantity of all items in the cart.
-  const count = cart.reduce(
-    (sum, line) => sum + line.qty,
-    0
-  )
-
-  // Calculate the total cart price.
-  // The total is derived from cart state, not stored separately.
-  const total = cart.reduce(
-    (sum, line) => sum + line.item.price * line.qty,
-    0
-  )
-
   // Add a menu item to the shopping cart.
-  function addToCart(item) {
+  const addToCart = useCallback((item) => {
 
     // Do not add missing or unavailable menu items.
     if (!item || item.available === false) return
@@ -31,7 +19,10 @@ export function CartProvider({ children }) {
     // Validate required vendor information before adding an item.
     // Firestore requires vendorId and vendorName when placing orders.
     if (!item.id || !item.vendorId || !item.vendorName) {
-      console.error('Invalid menu item: missing required information', item)
+      console.error(
+        'Invalid menu item: missing required information',
+        item
+      )
 
       window.alert(
         'This item is missing vendor information. Please reopen the vendor page and try again.'
@@ -47,8 +38,7 @@ export function CartProvider({ children }) {
         (line) => line.item.id === item.id
       )
 
-      // If the item exists, increase its quantity by one.
-      // Refresh the item data to avoid retaining outdated information.
+      // Increase quantity and refresh existing item data.
       if (existingItem) {
         return previousCart.map((line) =>
           line.item.id === item.id
@@ -60,10 +50,12 @@ export function CartProvider({ children }) {
       // Otherwise, add the item as a new cart line.
       return [...previousCart, { item, qty: 1 }]
     })
-  }
+
+  }, [setCart])
 
   // Increase or decrease the quantity of a cart item.
-  function changeQty(itemId, delta) {
+  const changeQty = useCallback((itemId, delta) => {
+
     setCart((previousCart) =>
       previousCart
         .map((line) =>
@@ -74,32 +66,62 @@ export function CartProvider({ children }) {
         // Remove the item when its quantity reaches zero.
         .filter((line) => line.qty > 0)
     )
-  }
+
+  }, [setCart])
 
   // Completely remove an item from the shopping cart.
-  function removeFromCart(itemId) {
+  const removeFromCart = useCallback((itemId) => {
+
     setCart((previousCart) =>
       previousCart.filter(
         (line) => line.item.id !== itemId
       )
     )
-  }
 
-  // Empty the shopping cart after a successful Firestore order.
-  function clearCart() {
+  }, [setCart])
+
+  // WEEK 8 TODO 1:
+  // Memoize clearCart to preserve its function reference.
+  const clearCart = useCallback(() => {
+
     setCart([])
-  }
 
-  // Share cart data and functions with other components.
-  const contextValue = {
+  }, [setCart])
+
+  // WEEK 8 B1:
+  // Recalculate the shared Context value only when dependencies change.
+  const contextValue = useMemo(() => {
+
+    // Calculate the total quantity of all items.
+    const count = cart.reduce(
+      (sum, line) => sum + line.qty,
+      0
+    )
+
+    // Calculate the total price from the cart state.
+    const total = cart.reduce(
+      (sum, line) => sum + line.item.price * line.qty,
+      0
+    )
+
+    // Share cart data and functions.
+    return {
+      cart,
+      count,
+      total,
+      addToCart,
+      changeQty,
+      removeFromCart,
+      clearCart,
+    }
+
+  }, [
     cart,
-    count,
-    total,
     addToCart,
     changeQty,
     removeFromCart,
-    clearCart
-  }
+    clearCart,
+  ])
 
   // Make the shared cart available to all child components.
   return (

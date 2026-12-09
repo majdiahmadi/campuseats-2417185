@@ -1,6 +1,8 @@
+import { memo } from 'react'
 
+// WEEK 8 B1: Memoized menu item component.
 function MenuItemCard({ item, onAdd }) {
-  // Items are available unless explicitly marked false
+  // Items are available unless explicitly marked false.
   const isAvailable = item.available !== false
 
   return (
@@ -33,4 +35,5 @@ function MenuItemCard({ item, onAdd }) {
   )
 }
 
-export default MenuItemCard
+// WEEK 8 B1: Skip unnecessary renders when props are unchanged.
+export default memo(MenuItemCard)
