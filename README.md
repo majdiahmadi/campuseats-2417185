@@ -97,6 +97,8 @@ In Week 6, I changed the feature so that its deadline and availability are contr
 
 In Week 7, I added vendor-side management and Firestore Security Rules to restrict unauthorized changes to the feature.
 
+In Week 8, I extracted the countdown calculation and formatting into a pure function in `src/features.js` and added three deterministic unit tests using Vitest fake timers.
+
 ### How the feature works
 
 - `special: true` identifies the menu item as the current Daily Special.
@@ -381,6 +383,8 @@ The initial Week 8 deployment completed successfully on 9 December 2026.
 
 The build produced a warning about the main JavaScript bundle exceeding 500 kB. This did not prevent deployment and remains an opportunity for future performance improvements.
 
+The initial deployment preceded the Part B4 countdown refactoring. Redeploy the updated application after the regression checks to keep Firebase Hosting in sync with the final code.
+
 ## Application architecture
 
 ```text
@@ -432,7 +436,8 @@ campuseats-2417185/
 │   ├── __tests__/
 │   │   ├── validation.test.js
 │   │   ├── MenuItemCard.test.jsx
-│   │   └── ProtectedRoute.test.jsx
+│   │   ├── ProtectedRoute.test.jsx
+│   │   └── features.test.js
 │   ├── components/
 │   │   ├── DailySpecial.jsx
 │   │   ├── SpecialManager.jsx
@@ -468,6 +473,7 @@ campuseats-2417185/
 │   │   ├── vendors.js
 │   │   ├── orders.js
 │   │   └── ...
+│   ├── features.js
 │   ├── validation.js
 │   ├── setupTests.js
 │   ├── App.jsx
@@ -510,10 +516,8 @@ React Router handles frontend navigation, while Firestore Security Rules indepen
 
 ```text
 users/{uid}
-
 vendors/{vendorId}
     └── menu/{itemId}
-
 orders/{orderId}
 ```
 
@@ -689,18 +693,29 @@ The route tests check:
 
 ### Daily Special tests
 
-Additional unit tests for the personal Daily Special feature are planned in Week 8 Part B4.
+The Daily Special countdown logic is extracted into a pure function called `getDailySpecialCountdown()` in `src/features.js`. The React component reads the Firestore Timestamp and passes the deadline and current time to the function.
 
-These tests will focus on countdown calculation, time formatting, and expiration behaviour.
+The tests use `vi.useFakeTimers()` and `vi.setSystemTime()` to provide a controlled and deterministic current time.
+
+The tests verify:
+
+- A countdown with 2 hours and 5 minutes remaining displays `02:05:00`.
+- A countdown with 45 seconds remaining displays `00:00:45`.
+- An expired countdown returns `00:00:00` and an expired state.
+- Remaining time does not become negative after the deadline.
 
 ### Current test results
 
-The initial Week 8 automated test suite passed successfully:
+The Week 8 automated test suite contains four test files and eleven tests:
 
-- Test files: 3 passed.
-- Tests: 8 passed.
+- `validation.test.js` — 3 tests.
+- `MenuItemCard.test.jsx` — 3 tests.
+- `ProtectedRoute.test.jsx` — 2 tests.
+- `features.test.js` — 3 tests.
 
-The final test count will be updated after completing the remaining personal feature tests.
+The initial eight tests and the three new Daily Special tests passed in their respective runs. The complete regression suite is expected to report 4 passing test files and 11 passing tests; the combined result is recorded in the final test screenshot.
+
+The tests cover checkout validation, component rendering, user interactions, authentication-based route protection, and Daily Special countdown calculations.
 
 ### Run the tests
 
@@ -772,17 +787,20 @@ npm run test
 ### Week 8 — Performance, testing, and deployment
 
 - Added React component memoization.
-- Stabilized cart callback references.
-- Optimized the Cart Context value.
+- Stabilized cart callback references using `useCallback`.
+- Optimized the Cart Context value using `useMemo`.
 - Implemented lazy loading for selected pages.
 - Compared rendering performance using React Profiler.
 - Configured Vitest and React Testing Library.
-- Implemented eight initial automated tests.
+- Extracted checkout validation into a reusable pure function.
+- Extracted Daily Special countdown logic into `src/features.js`.
+- Implemented deterministic countdown tests using Vitest fake timers.
+- Implemented eleven automated tests across four test files.
 - Configured Firebase Hosting.
 - Published Firestore Security Rules.
 - Successfully deployed the application.
-- Performed live website and mobile browser checks.
-- Continued with personal feature testing and final milestone documentation.
+- Performed live authentication, ordering, vendor management, deep-link, refresh, and mobile browser checks.
+- Captured Milestone 2 evidence.
 
 ## Testing and evidence
 
@@ -862,13 +880,8 @@ fig-extra-profiler-before.png
 fig-extra-profiler-after.png
 fig-extra-test-failing.png
 fig-1-2-live-url.png
-fig-4-2-hosting-console.png
-```
-
-The final automated test screenshot will be captured after completing the remaining Daily Special unit tests:
-
-```text
 fig-4-1-tests-passing.png
+fig-4-2-hosting-console.png
 ```
 
 ## Additional documentation

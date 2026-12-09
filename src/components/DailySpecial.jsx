@@ -1,18 +1,7 @@
-
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
-
-// Convert seconds into HH:MM:SS.
-function formatCountdown(seconds) {
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  const secs = seconds % 60
-
-  return [hours, minutes, secs]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':')
-}
+import { getDailySpecialCountdown } from '../features.js'
 
 // Display the special using a Firestore Timestamp.
 function DailySpecial({ item }) {
@@ -77,11 +66,9 @@ function DailySpecial({ item }) {
     )
   }
 
-  // Calculate the remaining seconds.
-  const remaining = Math.max(
-    0,
-    Math.ceil((endMilliseconds - now) / 1000)
-  )
+  // Calculate the countdown using the pure function.
+  const { formatted, expired } =
+    getDailySpecialCountdown(endMilliseconds, now)
 
   return (
     <section className="card daily-special">
@@ -98,9 +85,9 @@ function DailySpecial({ item }) {
         Price: RM {item.price.toFixed(2)}
       </p>
 
-      {remaining > 0 ? (
+      {!expired ? (
         <p className="special-timer">
-          Special ends in: {formatCountdown(remaining)}
+          Special ends in: {formatted}
         </p>
       ) : (
         <p className="special-expired">
