@@ -391,3 +391,45 @@ In my menu security rule, only the restaurant owner and admins can write menu do
 This helped me understand why authorization must be enforced at the database level instead of relying only on the frontend.
 
 ---
+
+# Week 8 
+
+## 1. List at least three tests you wrote this week. What specific bug would each test catch if it failed?
+
+I wrote automated tests using Vitest and React Testing Library to check different parts of CampusEats. My checkout validation test checks whether invalid pickup times are rejected, which would catch a bug that allows students to place orders outside the permitted hours. My MenuItemCard test checks whether the Add to Cart button calls the correct function, which would catch a problem where clicking the button does not add the selected item. Another test checks whether sold-out items have their Add to Cart button disabled, preventing users from selecting unavailable food. My ProtectedRoute test checks whether guests are redirected to the login page instead of accessing protected content. For my personal feature, I also tested the Daily Special countdown using Vitest fake timers to check normal countdown formatting, times below one minute, and expired deadlines. These tests helped me understand how automated testing can detect problems when I make changes to existing code.
+
+## 2. Describe your Firebase Hosting deployment process. Include your live URL, one problem you encountered, and how you fixed it.
+
+I started by checking the Firebase CLI installation, signing in to Firebase, and identifying my existing CampusEats project. I initialized Firebase Hosting using the dist directory and enabled single-page application routing so direct URLs and browser refreshes could work with React Router. I updated firebase.json to include my Firestore Security Rules and added an npm run deploy command to package.json. The deployment completed successfully, and my application is available at https://campuseats-2417185-bc510.web.app. One problem I encountered after deployment was that Git detected the temporary .firebase/ directory as an untracked folder. I fixed this by adding the correct /.firebase/ ignore rule to .gitignore and checking the Git status again. I also checked the deployed application through a browser to verify that its existing features still worked. This experience helped me understand how a React application can be built and deployed without requiring my local development server to remain running.
+
+## 3. Looking back at Weeks 5–8, what is one technical decision you would make differently if you started again, and why?
+
+If I started CampusEats again, I would separate important application logic into reusable and testable functions much earlier in development. For example, my Daily Special countdown calculation was originally written directly inside DailySpecial.jsx, while the checkout validation logic was inside the checkout component. In Week 8, I extracted these calculations into features.js and validation.js so that they could be tested independently. I realized that separating application logic from the user interface makes the code easier to understand, maintain, and test. I would also introduce automated tests earlier instead of waiting until most of the application features were completed. This would help me detect problems when adding Firebase Authentication, Firestore, and vendor management functionality. Overall, I learned that building an application is not only about making its features work but also about organizing the code so future changes can be made with more confidence.
+
+---
+
+# Overall Reflection (Weeks 1–8)
+
+Throughout these eight weeks, I developed CampusEats from a basic React interface into a deployed food ordering application with authentication, cloud database integration, role-based permissions, real-time updates, and automated testing.
+
+During Weeks 1–4, I learned the foundations of React, including JSX, components, props, state, controlled forms, React Router, Context, and custom hooks.
+
+In Week 5, I connected Firebase Authentication to the application and learned how to manage user accounts, authentication sessions, and protected routes.
+
+In Week 6, I moved restaurant menus and placed orders into Cloud Firestore. I learned how real-time listeners allow different users to receive updated information without manually refreshing their browsers.
+
+In Week 7, I added student, vendor, and administrator roles, along with vendor management functionality and Firestore Security Rules. This helped me understand the difference between controlling the user interface and enforcing actual database permissions.
+
+In Week 8, I learned how to improve rendering performance using React.memo, useCallback, useMemo, and lazy loading. I also introduced automated tests using Vitest and React Testing Library and successfully deployed CampusEats using Firebase Hosting.
+
+My personal Daily Special feature developed throughout the project. It started as a simple countdown with a fixed deadline, then became personalized through Firebase Authentication, controlled through Firestore, manageable by vendors, protected by security rules, and supported by automated unit tests.
+
+One of the most important lessons I learned was that a successful build does not necessarily mean an application is working correctly. I also need to test its functionality, check database permissions, review error messages, and verify its behaviour after deployment.
+
+I learned how to use AI as a development and learning assistant, but I also discovered that its suggestions must be checked against the actual code, lab requirements, and application behaviour.
+
+Although CampusEats is still a coursework project and has several limitations, developing it helped me understand how the different parts of a modern web application work together.
+
+I still want to improve my ability to write code independently, design stronger security rules, develop more comprehensive automated tests, and build applications that are easier to maintain.
+
+Overall, this project gave me practical experience in frontend development, cloud services, application security, software testing, performance optimization, version control, and web deployment.

@@ -429,3 +429,265 @@ I also used Git to save my work in separate commits for user roles, vendor appli
 Overall, Week 7 taught me that AI can help me write and understand code, but I still need to verify the implementation, understand the security rules, and test the actual behaviour of the application.
 
 ---
+
+## Week 8
+
+### Tool used
+
+- ChatGPT (OpenAI)
+
+### What I asked for
+
+I asked for step-by-step guidance to complete Lab 8, which focuses on React performance optimization, automated testing, Firebase Hosting, and final Milestone 2 preparation.
+
+I also asked for help with:
+
+- Understanding React DevTools Profiler.
+- Identifying unnecessary component re-renders.
+- Using React.memo, useCallback, and useMemo.
+- Implementing lazy loading using React.lazy() and Suspense.
+- Installing and configuring Vitest and React Testing Library.
+- Understanding npm security audit warnings.
+- Extracting checkout validation into a pure function.
+- Writing unit tests for checkout validation.
+- Writing component tests for MenuItemCard.
+- Testing authentication-based route protection.
+- Configuring Firebase Hosting.
+- Deploying Firestore Security Rules together with the application.
+- Testing the deployed application.
+- Extracting Daily Special countdown logic into a pure function.
+- Writing deterministic countdown tests using Vitest fake timers.
+- Preparing the required M2 screenshots.
+- Updating README.md and REFLECTION.md.
+- Organizing Git commits and preparing the final milestone checkpoint.
+
+### What I used or changed
+
+#### Performance optimization
+
+- Used React DevTools Profiler to observe component rendering before optimization.
+- Wrapped MenuItemCard with React.memo.
+- Used useCallback to stabilize cart action functions.
+- Used useMemo to optimize the Cart Context value.
+- Updated MenuList to pass stable callback references to menu components.
+- Implemented lazy loading for DashboardPage, AdminPage, and SeedPage.
+- Used Suspense to display a loading state while lazy-loaded pages are being loaded.
+- Restricted the Seed page to development builds.
+- Captured before-and-after React Profiler screenshots.
+
+The observed cart-update commit duration decreased from approximately 5 ms to 2 ms after optimization.
+
+This represents a reduction of approximately 60% for the two observed commits, rather than a comprehensive performance benchmark.
+
+#### Automated testing
+
+- Installed Vitest, jsdom, and React Testing Library.
+- Configured the testing environment in vite.config.js.
+- Created setupTests.js to configure test assertions and cleanup.
+- Added test and test:run scripts to package.json.
+- Extracted checkout validation into validation.js.
+- Updated CheckoutForm.jsx to use the reusable validation function.
+- Created validation.test.js with three tests.
+- Created MenuItemCard.test.jsx with three tests.
+- Created ProtectedRoute.test.jsx with two tests.
+- Ran the initial automated test suite and confirmed that all eight tests passed.
+
+#### Firebase Hosting
+
+- Checked my Firebase CLI installation.
+- Authenticated with Firebase.
+- Identified my existing Firebase project.
+- Initialized Firebase Hosting.
+- Configured dist as the Hosting public directory.
+- Enabled single-page application routing.
+- Configured firebase.json to deploy Firestore Security Rules.
+- Configured the default Firebase project using .firebaserc.
+- Added the deploy script to package.json.
+- Built and deployed CampusEats to Firebase Hosting.
+- Successfully published the Firestore Security Rules.
+- Reviewed the live application using the deployment testing checklist.
+- Captured the live website and Firebase Hosting Console screenshots.
+- Updated README.md with the live application URL.
+
+My Firebase project ID is:
+
+```text
+campuseats-2417185-bc510
+```
+
+My live application URL is:
+
+```text
+https://campuseats-2417185-bc510.web.app
+```
+
+The deployment command is:
+
+```powershell
+npm run deploy
+```
+
+#### Personal feature unit testing
+
+My assigned feature is Daily Special with Countdown because my matric number ends with 5.
+
+I extracted the countdown calculation and formatting logic from DailySpecial.jsx into a new file called features.js.
+
+The reusable function is called:
+
+```javascript
+getDailySpecialCountdown(endMilliseconds, now)
+```
+
+The function returns the remaining seconds, formatted countdown, and expiration state.
+
+I updated DailySpecial.jsx to use this function without removing its existing authentication checks, personalized greeting, Firestore Timestamp integration, or timer.
+
+I created features.test.js and used vi.useFakeTimers() and vi.setSystemTime() to provide a controlled current time.
+
+I implemented three tests:
+
+- A countdown with 2 hours and 5 minutes remaining.
+- A countdown with 45 seconds remaining.
+- A countdown that has already expired.
+
+All three Daily Special tests passed.
+
+Together with the eight earlier tests, the Week 8 test suite contains eleven automated tests across four test files.
+
+### What I did not use or changed from AI suggestions
+
+I did not apply npm audit fix --force because it proposed a major Firebase dependency change that could affect compatibility with my existing application.
+
+Instead, I used the normal npm audit fix command and checked the application using lint and production build commands.
+
+Some dependency security warnings remained unresolved. I did not treat the application as completely secure simply because the build succeeded.
+
+I also kept my existing Firestore database and Firebase project instead of creating a new project or reseeding the restaurant data.
+
+For the Daily Special feature, I kept the existing countdown behaviour and extracted only the calculation and formatting logic. This reduced the risk of breaking features that had already been implemented in previous labs.
+
+### One thing AI got wrong
+
+One mistake occurred when AI instructed me to stage the live website screenshot using the following command:
+
+```powershell
+git add docs/m2/fig-1-2-live-url.png
+```
+
+Git returned an error because the screenshot had actually been saved as fig-1-2-live-url.jpg.
+
+I checked the actual filenames using PowerShell and identified the incorrect file extension. I then followed the corrected instructions to use the required PNG format.
+
+Another mistake occurred when I was trying to ignore the temporary .firebase/ directory generated during deployment.
+
+AI initially interpreted the git check-ignore output as confirmation that the directory was correctly ignored. However, when I checked Git again, the directory still appeared as untracked.
+
+The suggested cleanup commit could not be created because there were no staged changes.
+
+AI then corrected its guidance by suggesting that I append an explicit root-level ignore rule to .gitignore:
+
+```gitignore
+/.firebase/
+```
+
+This experience reminded me that AI should not assume a command has worked without checking the actual terminal output.
+
+I also learned that a successful Firebase deployment does not automatically prove that authentication, ordering, security permissions, or every other feature works correctly.
+
+### What I learned
+
+I learned that React components can re-render even when their displayed information has not changed.
+
+React.memo can help reduce unnecessary component re-renders when component props remain unchanged.
+
+I also learned how useCallback maintains stable function references and how useMemo can reuse calculated values or objects when their dependencies have not changed.
+
+Another important lesson was understanding how lazy loading separates parts of an application into smaller JavaScript chunks that can be loaded when needed.
+
+For automated testing, I learned the difference between testing a pure JavaScript function and testing a React component.
+
+Pure functions are easier to test because their outputs depend on their inputs rather than external application state.
+
+React Testing Library allows me to test components using interactions and elements that represent how users interact with the application.
+
+I also learned that fake timers make time-dependent functions easier to test because I can control the current time instead of waiting for a real countdown to finish.
+
+For Firebase Hosting, I learned how to build a React application and publish the generated production files online.
+
+I understood why single-page applications need rewrite rules to support direct navigation and browser refreshes.
+
+I also learned how Firebase CLI can deploy the application and Firestore Security Rules together using firebase.json.
+
+Overall, Week 8 helped me understand that software development involves more than implementing features. Performance, automated testing, security, deployment, documentation, and maintenance are also important parts of building a complete application.
+
+### How I checked AI suggestions
+
+I compared the suggested code with the Week 8 lab instructions and my existing CampusEats implementation.
+
+I worked on one file at a time so that I could understand the changes and reduce the risk of breaking previous functionality.
+
+I used React DevTools Profiler to compare component rendering behaviour before and after optimization.
+
+I used the following commands to check my implementation:
+
+```powershell
+npm run test:run
+npm run lint
+npm run build
+```
+
+I used the automated test results to verify checkout validation, menu item interactions, protected routes, and Daily Special countdown calculations.
+
+I checked the Firebase deployment output to confirm that:
+
+- The React production build succeeded.
+- Firestore Security Rules compiled successfully.
+- Firestore Security Rules were published.
+- Firebase Hosting uploaded the production files.
+- Firebase Hosting released the application successfully.
+
+For manual deployment verification, I used a checklist covering:
+
+- Email and password authentication.
+- Google sign-in.
+- Restaurant and menu loading.
+- Shopping cart functionality.
+- Student order placement.
+- Vendor dashboard functionality.
+- Real-time order status updates.
+- Daily Special countdown behaviour.
+- Direct URL navigation.
+- Browser refresh behaviour.
+- Mobile browser functionality.
+- Development-only route restrictions.
+
+I also checked the screenshot filenames and Git status before committing my work.
+
+These verification steps helped me understand why AI-generated suggestions need to be checked against actual application behaviour and terminal results.
+
+---
+
+## Overall Reflection on AI Usage (Weeks 1–8)
+
+Throughout these eight weeks, I used ChatGPT as a learning assistant, coding assistant, and debugging tool while developing CampusEats.
+
+AI helped me understand React concepts, organize application components, connect Firebase services, implement security rules, improve application performance, write automated tests, and deploy the application.
+
+However, I also encountered several situations where AI suggestions did not fully match my existing project, Firebase data, filenames, or development environment.
+
+Some suggestions needed to be corrected after checking the actual source code, Firebase Console, Git status, and terminal output.
+
+I learned that AI-generated code is not automatically correct simply because it looks complete or provides a detailed explanation.
+
+A successful build is also not enough to prove that an application is secure or that all its features work correctly.
+
+I still need to understand the code, compare it with the lecturer's requirements, test its behaviour, and take responsibility for the final implementation.
+
+Working through the project one file at a time helped me understand how the application developed and how different features depend on each other.
+
+The most valuable use of AI was not only generating code but also explaining why particular solutions were needed and helping me identify mistakes during development.
+
+In future projects, I want to improve my ability to write code independently, identify problems before asking AI for help, and evaluate AI suggestions more critically.
+
+Overall, CampusEats helped me understand how AI can support software development while still requiring human understanding, verification, decision-making, and responsibility.
